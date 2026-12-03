@@ -11,6 +11,7 @@
 | キー | 動作 |
 |---|---|
 | Cmd+Shift+Space / Cmd+Shift+P | パネルを開く。表示中はパネルにフォーカスを戻す |
+| Ctrl+Opt+E | 非表示なら開く。表示中でパネルにフォーカスがあれば閉じる(下書きは残る)。別アプリが前面ならパネルにフォーカスを戻す |
 | Cmd+Enter | 貼り付け先のアプリへ貼り付けて閉じる |
 | Esc | 閉じる(下書きは残る) |
 | Ctrl+j / Ctrl+k | 履歴を古い方・新しい方へ送る |
@@ -29,7 +30,7 @@ open build/PromptLine.app
 貼り付けのキー送信にアクセシビリティの許可が要る。`build-app.sh` は、キーチェーンに "Prompt Line" という名前のコード署名証明書があればそれで署名する。
 同じ証明書で署名し続けると、作り直しても許可が残る。無ければアドホック署名になり、作り直すたびに許可し直す。
 
-起動時の引数(テスト用): `--hotkey ctrl+opt+p,...` でホットキーを差し替え、`--data-dir <dir>` でデータの置き場を差し替える。
+起動時の引数(テスト用): `--hotkey ctrl+opt+p,...` と `--toggle-hotkey ctrl+opt+t` でホットキーを差し替え、`--data-dir <dir>` でデータの置き場を差し替える。
 
 ## データ
 
@@ -50,6 +51,7 @@ swift build -c release --product bench
 .build/release/bench e2e-draft --app "$PWD/build/PromptLine.app"    # 下書き
 .build/release/bench e2e-history --app "$PWD/build/PromptLine.app"  # 履歴送り
 .build/release/bench e2e-search --app "$PWD/build/PromptLine.app"   # 検索
+.build/release/bench e2e-toggle --app "$PWD/build/PromptLine.app"   # Ctrl+Opt+E の開く・再フォーカス・閉じる(Finder を前面にする)
 ```
 
 専用のデータ置き場とホットキー(Ctrl+Opt+P)で自前のインスタンスを起動するので、使っているアプリには触れない。

@@ -121,9 +121,11 @@ func output(_ path: String, _ args: [String]) -> String {
 let testHotkey = "ctrl+opt+p"
 let testHotkeyFlags: CGEventFlags = [.maskControl, .maskAlternate]
 let testHotkeyKey: CGKeyCode = 35
+/// トグル用ホットキー(本番の Ctrl+Opt+E と衝突しないよう別の組み合わせにする)
+let testToggleKey: CGKeyCode = 17 // t
 
 func launchInstance(app: String, dataDir: String) {
-    shell("/usr/bin/open", ["-n", app, "--args", "--hotkey", testHotkey, "--data-dir", dataDir])
+    shell("/usr/bin/open", ["-n", app, "--args", "--hotkey", testHotkey, "--toggle-hotkey", "ctrl+opt+t", "--data-dir", dataDir])
     sleep(2)
 }
 
@@ -387,6 +389,66 @@ case "e2e-history":
     stopInstance(dataDir: dataDir)
     guard reopened == "書きかけ" else { fail("閉じて開き直した入力欄が違う: \(String(describing: reopened))") }
     print("PASS: Ctrl+j/k の送り・端・送る前への復帰・閉じても下書きが保たれる")
+case "e2e-toggle":
+    // トグル用ホットキー: 非表示→開く、表示中かつ別アプリが前面→パネルへ再フォーカス、表示中かつパネルにフォーカス→閉じる(貼り付けはしない)。
+    // 例: bench e2e-toggle --app build/PromptLine.app
+    guard AXIsProcessTrusted() else { print("Accessibility 許可が無いので実行できません"); exit(1) }
+    let appPath = arg("--app", default: "")
+    let owner = arg("--owner", default: "Prompt Line")
+    let text = arg("--text", default: "トグル下書き 456")
+    guard !appPath.isEmpty else { print("--app が必要です"); exit(1) }
+    func fail(_ msg: String) -> Never { print("FAIL: \(msg)"); exit(1) }
+    let dataDir = makeTempDir()
+    let draftFile = dataDir + "/draft-swift.json"
+    let changeCountBefore = NSPasteboard.general.changeCount
+    func toggle() { post(key: testToggleKey, flags: testHotkeyFlags) }
+    func instanceIsFront() -> Bool {
+        guard let pid = instancePID(dataDir: dataDir) else { return false }
+        return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+    }
+    func bail(_ msg: String) -> Never { stopInstance(dataDir: dataDir); fail(msg) }
+
+    launchInstance(app: appPath, dataDir: dataDir)
+    toggle()
+    guard waitUntil(timeout: 3, { panelVisible(owner: owner) }) != nil else { bail("非表示でトグルしてもパネルが開かない") }
+    guard waitUntil(timeout: 3, { instanceIsFront() }) != nil else { bail("開いたのにパネルのアプリが前面でない") }
+    usleep(300_000)
+    type(text)
+    guard waitUntil(timeout: 2, { FileManager.default.fileExists(atPath: draftFile) }) != nil else { bail("入力しても下書きが保存されない") }
+
+    // 表示中かつパネルにフォーカス → 閉じる
+    toggle()
+    guard waitUntil(timeout: 3, { !panelVisible(owner: owner) }) != nil else { bail("パネルにフォーカスがあるのにトグルで閉じない") }
+    guard waitUntil(timeout: 3, { !instanceIsFront() }) != nil else { bail("閉じたのにパネルのアプリが前面のまま") }
+    let saved = (try? String(contentsOfFile: draftFile, encoding: .utf8)) ?? ""
+    guard saved.contains(text) else { bail("閉じた後の下書きに入力が無い: \(saved)") }
+
+    // 閉じて再表示 → 下書きが入力欄に戻る
+    toggle()
+    guard waitUntil(timeout: 3, { panelVisible(owner: owner) }) != nil else { bail("閉じた後にトグルしても再表示されない") }
+    usleep(300_000)
+    guard readPanelText(dataDir: dataDir) == text else { bail("再表示した入力欄が違う: \(String(describing: readPanelText(dataDir: dataDir)))") }
+
+    // 表示中に別アプリ(Finder)を前面にする → トグルは閉じずに再フォーカス
+    shell("/usr/bin/osascript", ["-e", "tell application \"Finder\" to activate"])
+    guard waitUntil(timeout: 3, { !instanceIsFront() }) != nil else { bail("Finder を前面にできない") }
+    guard panelVisible(owner: owner) else { bail("別アプリを前面にしたらパネルが消えた(再フォーカスの前提が崩れた)") }
+    toggle()
+    guard waitUntil(timeout: 3, { instanceIsFront() }) != nil else { bail("別アプリが前面のときトグルしてもパネルへ戻らない") }
+    usleep(300_000)
+    guard panelVisible(owner: owner) else { bail("別アプリが前面のときのトグルでパネルが閉じた") }
+    guard readPanelText(dataDir: dataDir) == text else { bail("再フォーカス後の入力欄が違う") }
+
+    // 再フォーカス後は、もう一度トグルすると閉じる
+    toggle()
+    guard waitUntil(timeout: 3, { !panelVisible(owner: owner) }) != nil else { bail("再フォーカス後のトグルで閉じない") }
+
+    let historyFile = dataDir + "/history.jsonl"
+    let historySize = (try? FileManager.default.attributesOfItem(atPath: historyFile))?[.size] as? Int ?? 0
+    stopInstance(dataDir: dataDir)
+    guard historySize == 0 else { fail("トグルで履歴へ追記された(貼り付けが走った)") }
+    guard NSPasteboard.general.changeCount == changeCountBefore else { fail("トグルでクリップボードが変わった") }
+    print("PASS: 開く・別アプリからの再フォーカス・フォーカス中の閉じる・閉じて再表示での下書き保持を確認(貼り付け・履歴追記・クリップボード変更なし)")
 case "snap":
     // 専用インスタンスのパネルだけを撮影する(画面全体は撮らない)。例: bench snap --app X --out a.png --down 2
     let appPath = arg("--app", default: "")

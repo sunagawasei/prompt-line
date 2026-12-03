@@ -54,24 +54,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func registerHotkeys() {
-        var specs = HotkeySpec.defaults
-        if let override = option("hotkey", env: "PROMPT_LINE_HOTKEY") {
-            // 例: "ctrl+opt+p,cmd+shift+f12"
-            let parsed = override.split(separator: ",").map { HotkeySpec(String($0)) }
-            guard !parsed.isEmpty, !parsed.contains(where: { $0 == nil }) else {
-                fputs("PROMPT_LINE_HOTKEY を解釈できません: \(override)\n", stderr)
-                exit(1)
-            }
-            specs = parsed.compactMap { $0 }
-        }
-        for spec in specs {
+        let shows = hotkeySpecs(option: "hotkey", env: "PROMPT_LINE_HOTKEY", defaults: HotkeySpec.defaults)
+        let toggles = hotkeySpecs(option: "toggle-hotkey", env: "PROMPT_LINE_TOGGLE_HOTKEY", defaults: HotkeySpec.toggleDefaults)
+        let show: () -> Void = { [weak self] in self?.showOrFocusPanel() }
+        let toggle: () -> Void = { [weak self] in self?.togglePanel() }
+        for (spec, action) in shows.map({ ($0, show) }) + toggles.map({ ($0, toggle) }) {
             guard let hotkey = GlobalHotkey(spec) else {
                 fputs("ホットキーを登録できません(他のアプリが同じ組み合わせを使用中): \(spec)\n", stderr)
                 exit(1)
             }
-            hotkey.onPress = { [weak self] in self?.showOrFocusPanel() }
+            hotkey.onPress = action
             hotkeys.append(hotkey)
         }
+    }
+
+    /// 例: "ctrl+opt+p,cmd+shift+f12"。解釈できなければ黙って既定値へ落とさず終了する
+    private func hotkeySpecs(option name: String, env: String, defaults: [HotkeySpec]) -> [HotkeySpec] {
+        guard let override = option(name, env: env) else { return defaults }
+        let parsed = override.split(separator: ",").map { HotkeySpec(String($0)) }
+        guard !parsed.isEmpty, !parsed.contains(where: { $0 == nil }) else {
+            fputs("\(env) を解釈できません: \(override)\n", stderr)
+            exit(1)
+        }
+        return parsed.compactMap { $0 }
     }
 
     /// 履歴が読めなくてもパネルは使えるようにし、貼り付けだけは続ける
@@ -83,6 +88,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             fputs("履歴を読めません(履歴なしで続けます): \(error)\n", stderr)
         }
         if let saved = draft.load() { panel.textView.string = saved.text }
+    }
+
+    /// 開く・フォーカスを戻す・閉じるを、パネルの状態で切り替える
+    private func togglePanel() {
+        // アプリが非アクティブなら、パネルは表示中でもキー入力を受けていない
+        let hasKey = NSApp.isActive && panel.isKeyWindow
+        let action = HotkeyAction.toggle(isVisible: panel.isVisible, panelHasKeyFocus: hasKey)
+        debugLog("togglePanel visible=\(panel.isVisible) key=\(hasKey) -> \(action)")
+        switch action {
+        case .show, .refocus: showOrFocusPanel()
+        case .close: hidePanel()
+        }
     }
 
     private func showOrFocusPanel() {

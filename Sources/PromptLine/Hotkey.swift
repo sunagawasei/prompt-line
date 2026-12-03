@@ -12,6 +12,11 @@ struct HotkeySpec: Equatable {
         HotkeySpec(keyCode: UInt32(kVK_ANSI_P), modifiers: UInt32(cmdKey | shiftKey)),
     ]
 
+    /// 表示中でパネルにフォーカスがあるときに押すと閉じるキー(Ctrl+Opt+E)
+    static let toggleDefaults = [
+        HotkeySpec(keyCode: UInt32(kVK_ANSI_E), modifiers: UInt32(controlKey | optionKey)),
+    ]
+
     private static let keys: [String: Int] = [
         "space": kVK_Space, "return": kVK_Return, "escape": kVK_Escape,
         "a": kVK_ANSI_A, "b": kVK_ANSI_B, "c": kVK_ANSI_C, "d": kVK_ANSI_D, "e": kVK_ANSI_E,
