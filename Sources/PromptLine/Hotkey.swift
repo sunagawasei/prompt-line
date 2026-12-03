@@ -6,15 +6,14 @@ struct HotkeySpec: Equatable {
     var keyCode: UInt32
     var modifiers: UInt32
 
-    /// Cmd+Shift+Space は Electron 版の設定、Cmd+Shift+P は ZMK の j+k+e が送るキー
+    /// Electron 版の設定。開く・フォーカスを戻すだけで、閉じない
     static let defaults = [
         HotkeySpec(keyCode: UInt32(kVK_Space), modifiers: UInt32(cmdKey | shiftKey)),
-        HotkeySpec(keyCode: UInt32(kVK_ANSI_P), modifiers: UInt32(cmdKey | shiftKey)),
     ]
 
-    /// 表示中でパネルにフォーカスがあるときに押すと閉じるキー(Ctrl+Opt+E)
+    /// ZMK の j+k+e が送るキー。非表示なら開き、表示中でパネルにフォーカスがあれば閉じる
     static let toggleDefaults = [
-        HotkeySpec(keyCode: UInt32(kVK_ANSI_E), modifiers: UInt32(controlKey | optionKey)),
+        HotkeySpec(keyCode: UInt32(kVK_ANSI_P), modifiers: UInt32(cmdKey | shiftKey)),
     ]
 
     private static let keys: [String: Int] = [

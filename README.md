@@ -10,8 +10,8 @@
 
 | キー | 動作 |
 |---|---|
-| Cmd+Shift+Space / Cmd+Shift+P | パネルを開く。表示中はパネルにフォーカスを戻す |
-| Ctrl+Opt+E | 非表示なら開く。表示中でパネルにフォーカスがあれば閉じる(下書きは残る)。別アプリが前面ならパネルにフォーカスを戻す |
+| Cmd+Shift+Space | パネルを開く。表示中はパネルにフォーカスを戻す |
+| Cmd+Shift+P(ZMK の j+k+e) | 非表示なら開く。表示中でパネルにフォーカスがあれば閉じる(下書きは残る)。別アプリが前面ならパネルにフォーカスを戻す |
 | Cmd+Enter | 貼り付け先のアプリへ貼り付けて閉じる |
 | Esc | 閉じる(下書きは残る) |
 | Ctrl+j / Ctrl+k | 履歴を古い方・新しい方へ送る |
@@ -51,7 +51,7 @@ swift build -c release --product bench
 .build/release/bench e2e-draft --app "$PWD/build/PromptLine.app"    # 下書き
 .build/release/bench e2e-history --app "$PWD/build/PromptLine.app"  # 履歴送り
 .build/release/bench e2e-search --app "$PWD/build/PromptLine.app"   # 検索
-.build/release/bench e2e-toggle --app "$PWD/build/PromptLine.app"   # Ctrl+Opt+E の開く・再フォーカス・閉じる(Finder を前面にする)
+.build/release/bench e2e-toggle --app "$PWD/build/PromptLine.app"   # Cmd+Shift+P 相当の開く・再フォーカス・閉じる(Finder を前面にする)
 ```
 
 専用のデータ置き場とホットキー(Ctrl+Opt+P)で自前のインスタンスを起動するので、使っているアプリには触れない。

@@ -121,7 +121,7 @@ func output(_ path: String, _ args: [String]) -> String {
 let testHotkey = "ctrl+opt+p"
 let testHotkeyFlags: CGEventFlags = [.maskControl, .maskAlternate]
 let testHotkeyKey: CGKeyCode = 35
-/// トグル用ホットキー(本番の Ctrl+Opt+E と衝突しないよう別の組み合わせにする)
+/// トグル用ホットキー(本番の Cmd+Shift+P と衝突しないよう別の組み合わせにする)
 let testToggleKey: CGKeyCode = 17 // t
 
 func launchInstance(app: String, dataDir: String) {
